@@ -1,0 +1,375 @@
+{
+  "pages": 214,
+  "k": 5,
+  "index_seconds": 35.124,
+  "threads": 4,
+  "encoder": "multilingual-e5-small",
+  "generator": "Qwen3-0.6B",
+  "api_cost_usd": 0,
+  "results": [
+    {
+      "id": "Q1",
+      "method": "basic",
+      "question": "講義向けチャットボットは、検索した資料をどう回答に使いますか？また、長い入力の途中にある情報はどう扱われやすいですか？",
+      "expected_pages": [
+        [
+          "lec01-main-p049"
+        ],
+        [
+          "lec02-main-p015"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec01-main-p049",
+        "lec01-main-p019",
+        "lec02-main-p018",
+        "lec02-main-p015",
+        "lec02-main-p053"
+      ],
+      "trace": {
+        "facets": [
+          "講義向けチャットボットは、検索した資料をどう回答に使いますか？また、長い入力の途中にある情報はどう扱われやすいですか？"
+        ],
+        "paths": {}
+      },
+      "citations": [],
+      "retrieved_evidence": 2,
+      "cited_evidence": 0,
+      "answer": "- RAG（検索してから答える）：資料を検索し、それをもとにLLMが回答する仕組みです。根拠も示す（例：[2406.05608]）。\n- 長い入力の途中にある情報：検索した資料をもとに回答するため、資料の内容を含む情報を扱うことが求められます。根拠のスライド番号を添える（例：[2406.05608]）。\n\n根拠のID：[2406.05608]",
+      "input_tokens": 2137,
+      "output_tokens": 142,
+      "retrieval_seconds": 0.025,
+      "seconds": 60.304
+    },
+    {
+      "id": "Q1",
+      "method": "graph",
+      "question": "講義向けチャットボットは、検索した資料をどう回答に使いますか？また、長い入力の途中にある情報はどう扱われやすいですか？",
+      "expected_pages": [
+        [
+          "lec01-main-p049"
+        ],
+        [
+          "lec02-main-p015"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec01-main-p049",
+        "lec02-main-p015",
+        "lec01-main-p019",
+        "lec02-main-p010",
+        "lec02-main-p018"
+      ],
+      "trace": {
+        "facets": [
+          "講義向けチャットボットは、検索した資料をどう回答に使いますか",
+          "長い入力の途中にある情報はどう扱われやすいですか"
+        ],
+        "paths": {}
+      },
+      "citations": [],
+      "retrieved_evidence": 2,
+      "cited_evidence": 0,
+      "answer": "- RAG：検索した資料をもとにLLMが回答する仕組み  \n- 長い入力の途中にある情報は、質問に関係する部分だけを検索して渡す（RAG）  \n\n（根拠のID：[3]）",
+      "input_tokens": 2152,
+      "output_tokens": 66,
+      "retrieval_seconds": 0.035,
+      "seconds": 36.893
+    },
+    {
+      "id": "Q2",
+      "method": "graph",
+      "question": "LoRAとQLoRAの違いは何ですか？また、微調整した後はどんな能力の劣化を点検しますか？",
+      "expected_pages": [
+        [
+          "lec02-main-p052"
+        ],
+        [
+          "lec02-main-p055"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p052",
+        "lec02-main-p050",
+        "lec02-main-p051",
+        "lec03-main-p046",
+        "lec02-main-p060"
+      ],
+      "trace": {
+        "facets": [
+          "LoRAとQLoRAの違いは何ですか",
+          "微調整した後はどんな能力の劣化を点検しますか"
+        ],
+        "paths": {
+          "lec02-main-p052": [
+            "lec02-main-p051",
+            "term:peft",
+            "lec02-main-p052"
+          ],
+          "lec02-main-p051": [
+            "lec02-main-p052",
+            "term:peft",
+            "lec02-main-p051"
+          ],
+          "lec02-main-p060": [
+            "lec02-main-p051",
+            "term:qlora",
+            "lec02-main-p060"
+          ]
+        }
+      },
+      "citations": [],
+      "retrieved_evidence": 1,
+      "cited_evidence": 0,
+      "answer": "LoRAとQLoRAの違いは、元の重みを固定して小さな「差分」だけを学習する（LoRA）と、元の重みを4bitに圧縮して省メモリで学習する（QLoRA）です。\n\n微調整した後は、形式遵守率を測るため、JSON形式で回答を読み込むことで、前後で同じ評価をして初めて「直った」と言える能力の劣化を点検します。",
+      "input_tokens": 2001,
+      "output_tokens": 108,
+      "retrieval_seconds": 0.026,
+      "seconds": 44.435
+    },
+    {
+      "id": "Q2",
+      "method": "basic",
+      "question": "LoRAとQLoRAの違いは何ですか？また、微調整した後はどんな能力の劣化を点検しますか？",
+      "expected_pages": [
+        [
+          "lec02-main-p052"
+        ],
+        [
+          "lec02-main-p055"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p052",
+        "lec02-main-p060",
+        "lec02-main-p058",
+        "lec02-main-p051",
+        "lec02-main-p061"
+      ],
+      "trace": {
+        "facets": [
+          "LoRAとQLoRAの違いは何ですか？また、微調整した後はどんな能力の劣化を点検しますか？"
+        ],
+        "paths": {}
+      },
+      "citations": [],
+      "retrieved_evidence": 1,
+      "cited_evidence": 0,
+      "answer": "LoRAとQLoRAの違いは、元の重みを固定して小さな「差分」だけを学習する（LoRA）と、元の重みを4bitに圧縮して省メモリで学習する（QLoRA）です。\n\n微調整した後は、形式遵守率の測定や、知識の質問の評価を点検します。",
+      "input_tokens": 2137,
+      "output_tokens": 88,
+      "retrieval_seconds": 0.023,
+      "seconds": 44.41
+    },
+    {
+      "id": "Q3",
+      "method": "basic",
+      "question": "エージェントでツールの実行結果はモデルにどう戻りますか？また、モデルが止まらないとき、ハーネスと人はどう止めますか？",
+      "expected_pages": [
+        [
+          "lec03-main-p012"
+        ],
+        [
+          "lec03-main-p043"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec03-main-p014",
+        "lec03-main-p059",
+        "lec03-main-p058",
+        "lec03-main-p044",
+        "lec03-main-p029"
+      ],
+      "trace": {
+        "facets": [
+          "エージェントでツールの実行結果はモデルにどう戻りますか？また、モデルが止まらないとき、ハーネスと人はどう止めますか？"
+        ],
+        "paths": {}
+      },
+      "citations": [
+        "lec03-main-p058"
+      ],
+      "retrieved_evidence": 0,
+      "cited_evidence": 0,
+      "answer": "- ツールの実行結果はモデルに**受け取る**。\n- モデルが止まらないとき、**ハーネスと人は停止**。  \n（根拠：[lec03-main-p058] ③「エージェントがハーネスを直す」）",
+      "input_tokens": 1685,
+      "output_tokens": 73,
+      "retrieval_seconds": 0.03,
+      "seconds": 31.594
+    },
+    {
+      "id": "Q3",
+      "method": "graph",
+      "question": "エージェントでツールの実行結果はモデルにどう戻りますか？また、モデルが止まらないとき、ハーネスと人はどう止めますか？",
+      "expected_pages": [
+        [
+          "lec03-main-p012"
+        ],
+        [
+          "lec03-main-p043"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec03-main-p014",
+        "lec03-main-p059",
+        "lec03-main-p044",
+        "lec03-main-p058",
+        "lec03-main-p003"
+      ],
+      "trace": {
+        "facets": [
+          "エージェントでツールの実行結果はモデルにどう戻りますか",
+          "モデルが止まらないとき、ハーネスと人はどう止めますか"
+        ],
+        "paths": {}
+      },
+      "citations": [
+        "lec03-main-p044"
+      ],
+      "retrieved_evidence": 0,
+      "cited_evidence": 0,
+      "answer": "エージェントでツールの実行結果はモデルに**記録されます**。モデルが止まらないとき、**ハーネスと人は、評価スクリプトで判定します**。  \n（根拠：[lec03-main-p044]）",
+      "input_tokens": 1756,
+      "output_tokens": 65,
+      "retrieval_seconds": 0.031,
+      "seconds": 28.734
+    },
+    {
+      "id": "Q4",
+      "method": "graph",
+      "question": "公開ベンチマークの順位だけでモデルを選べない理由は何ですか？また、LLMを採点役にする前に何を確認すべきですか？",
+      "expected_pages": [
+        [
+          "lec02-main-p039"
+        ],
+        [
+          "lec01-main-p040"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p039",
+        "lec01-main-p040",
+        "lec01-main-p041",
+        "lec02-main-p059",
+        "lec02-main-p042"
+      ],
+      "trace": {
+        "facets": [
+          "公開ベンチマークの順位だけでモデルを選べない理由は何ですか",
+          "LLMを採点役にする前に何を確認すべきですか"
+        ],
+        "paths": {}
+      },
+      "citations": [
+        "lec02-main-p039"
+      ],
+      "retrieved_evidence": 2,
+      "cited_evidence": 1,
+      "answer": "公開ベンチマークの順位だけでモデルを選べない理由は、各社の測る条件が異なり、順位をそのまま比べられないことです。また、LLMを採点役にする前に、モデルの正答率や質問への正答率を確認すべきです。  \n\n（根拠：資料 [lec02-main-p039]）",
+      "input_tokens": 1530,
+      "output_tokens": 81,
+      "retrieval_seconds": 0.027,
+      "seconds": 33.54
+    },
+    {
+      "id": "Q4",
+      "method": "basic",
+      "question": "公開ベンチマークの順位だけでモデルを選べない理由は何ですか？また、LLMを採点役にする前に何を確認すべきですか？",
+      "expected_pages": [
+        [
+          "lec02-main-p039"
+        ],
+        [
+          "lec01-main-p040"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p039",
+        "lec03-main-p036",
+        "lec02-main-p033",
+        "lec01-main-p041",
+        "lec02-main-p041"
+      ],
+      "trace": {
+        "facets": [
+          "公開ベンチマークの順位だけでモデルを選べない理由は何ですか？また、LLMを採点役にする前に何を確認すべきですか？"
+        ],
+        "paths": {}
+      },
+      "citations": [
+        "lec02-main-p039"
+      ],
+      "retrieved_evidence": 1,
+      "cited_evidence": 1,
+      "answer": "公開ベンチマークの順位だけでモデルを選べない理由：各社の測る条件（ツール・計算量）が異なり、順位をそのまま比べられない。\n\nLLMを採点役にする前に確認すべき点：質問の種類によって正答率が大きく違ったり、本番では想定外のことが起こる可能性がある。\n\n（根拠：[lec02-main-p039]）",
+      "input_tokens": 1880,
+      "output_tokens": 95,
+      "retrieval_seconds": 0.03,
+      "seconds": 42.311
+    },
+    {
+      "id": "Q5",
+      "method": "basic",
+      "question": "温度を下げると、次のトークンの選び方はどう変わりますか？",
+      "expected_pages": [
+        [
+          "lec02-main-p012"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p012",
+        "lec02-main-p008",
+        "lec02-main-p040",
+        "lec02-main-p021",
+        "lec02-main-p048"
+      ],
+      "trace": {
+        "facets": [
+          "温度を下げると、次のトークンの選び方はどう変わりますか？"
+        ],
+        "paths": {}
+      },
+      "citations": [],
+      "retrieved_evidence": 1,
+      "cited_evidence": 0,
+      "answer": "- 根拠：温度が低い（例：0.2） → 検索 86%、集め 2%  \n- 根拠：ID：p012\n\n- 根拠：温度が高い（例：1.2） → 検索 38%、集め 19%  \n- 根拠：p012",
+      "input_tokens": 1915,
+      "output_tokens": 88,
+      "retrieval_seconds": 0.024,
+      "seconds": 40.015
+    },
+    {
+      "id": "Q5",
+      "method": "graph",
+      "question": "温度を下げると、次のトークンの選び方はどう変わりますか？",
+      "expected_pages": [
+        [
+          "lec02-main-p012"
+        ]
+      ],
+      "retrieved_pages": [
+        "lec02-main-p012",
+        "lec02-main-p008",
+        "lec02-main-p040",
+        "lec02-main-p021",
+        "lec02-main-p048"
+      ],
+      "trace": {
+        "facets": [
+          "温度を下げると、次のトークンの選び方はどう変わりますか？"
+        ],
+        "paths": {}
+      },
+      "citations": [],
+      "retrieved_evidence": 1,
+      "cited_evidence": 0,
+      "answer": "- 根拠：温度が低い（例：0.2） → 検索 86%、集め 2%  \n- 根拠：ID：p012\n\n- 根拠：温度が高い（例：1.2） → 検索 38%、集め 19%  \n- 根拠：p012",
+      "input_tokens": 1915,
+      "output_tokens": 88,
+      "retrieval_seconds": 0.021,
+      "seconds": 42.067
+    }
+  ],
+  "encoder_revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "generator_revision": "c1899de289a04d12100db370d81485cdf75e47ca"
+}
