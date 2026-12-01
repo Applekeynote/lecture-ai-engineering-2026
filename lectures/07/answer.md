@@ -39,18 +39,18 @@ usage: inputTokens=12, outputTokens=21, totalTokens=33
 REPORT Duration: 2658.66 ms, Billed Duration: 3071 ms, Memory Size: 128 MB, Max Memory Used: 90 MB, Init Duration: 411.57 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：画面がHTTP 200でも、質問を送れるとは限らない。ログイン前にAPIが401を返すところと、ログイン後にモデルの応答が画面まで戻るところを分けて確認した。
 
 ## 宿題
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：初回デプロイを適用。CloudFront、未ログインのAPI、LambdaからBedrockへの接続を確認した。受講者がCognitoで初回ログインし、ログイン後のブラウザからの往復を確認。実装では1か所を変更して同じ入力で比較した。発展1・2はローカル検証まで。
+- どこまで進んだか：発展1まで。初回デプロイ後、同じ質問で出力上限の変更前後を比較し、その後Geminiに切り替えて認証済みの画面から回答を確認した。
 - やったこと：第7回の配布版を取得し、Reactの画面をビルドし、Terraform 1.17.2で構成を検証した。Gemini用の接続処理を追加し、接続先を設定していないときは従来のBedrock経路を使うようにした。
 - 基礎の記録：CloudFrontからS3の画面を配信し、CognitoのトークンをAPI Gatewayが検証してから、LambdaがBedrockを呼び出す。S3の直接公開と利用者自身のサインアップは無効。CloudWatch LogsでLambdaの結果を確認した。
 - 月額試算：月2万回、入力12・出力21トークン/回と仮定すると、Nova Liteの推論料金は `20,000 × (12 × $0.06 + 21 × $0.24) / 1,000,000 = $0.1152/月`。米国東部のテキスト料金を用いた無料枠適用前の概算。1回の短い試行なので、会話履歴が伸びると入力が増える。配信・API・Lambda・ログ・S3は別途。[AWSの料金資料](https://aws.amazon.com/blogs/migration-and-modernization/migrate-your-ai-workloads-to-amazon-bedrock-with-aws-transform/)
-- AI ツールを使った箇所と、自分で確かめた範囲：Codexでコード変更、ローカルビルドとモック検証を実施。受講者の承認後、CodexでAWS環境への適用と未認証API・推論の確認を実施。
-- 気づき・疑問：
+- AI ツールを使った箇所と、自分で確かめた範囲：受講者はStudentロールでのログイン、初回デプロイと専用キーの保存の承認、Cognitoの初回ログインを担当。Codexは実装、テスト、Terraformの適用、ログイン後の再送信とCloudWatchの確認を担当した。
+- 気づき・疑問：出力が上限内で止まっても、指定した形式に沿うとは限らなかった。終了理由に加えて、回答に必要な項目があるかと文数を確かめた。
 
 ### 実装 の記録
 
@@ -65,12 +65,20 @@ REPORT Duration: 2658.66 ms, Billed Duration: 3071 ms, Memory Size: 128 MB, Max 
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：接続先としてGeminiのgenerateContentを実装。AWS実機では未実施。
-- API の仕様（認証・リクエストとレスポンスの形）：x-goog-api-keyで認証。会話をcontentsとpartsに変換し、ブラウザ側のassistantはGeminiに送るときだけmodelに変える。応答の本文はcandidatesのテキストから取り出す。
-- API キーの渡し方：Secrets Managerに作成したシークレットを名前で参照する設計。Lambdaの環境変数はARNのみで、実行ロールはそのシークレットだけを読み出せる。
-- 観測した失敗と、その原因・修正の根拠：モックで403、429、タイムアウト、本文なしを再現し、別のエラーとして扱えることを確認。AWSまたはGeminiの実測エラーは未確認。
-- 動作の結果（Lambda のログなど）：
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+- 接続先と、使ったモデル：Gemini Developer APIの`generateContent`、`gemini-3.5-flash-lite`。最初に短い質問でキーとモデルを確認し、その後Lambdaから呼び出した。
+- API の仕様（認証・リクエストとレスポンスの形）：`x-goog-api-key`ヘッダーで認証。会話を`contents[].parts[].text`に変換し、`assistant`の役割は`model`に置き換える。回答は`candidates[0].content.parts`から取り出す。`finishReason`と`usageMetadata`をCloudWatchで確認した。
+- API キーの渡し方：第1回の課題専用キーを受講者の承認後にSecrets Managerへ保存。Lambdaの環境変数に渡したのはシークレットのARN。実行ロールにはそのARNに対する`secretsmanager:GetSecretValue`だけを追加。Terraformの計画で対象と操作を照合した。
+- 観測した失敗と、その原因・修正の根拠：CloudShellで全ファイルを対象にした整形チェックは、既存の`terraform.tfvars`の書式で止まった。変更ファイルに絞って再検査し、`terraform validate`を通した。Geminiへの実リクエストは成功。403、429、タイムアウト、本文なしの扱いはモック7件で確認した。
+- 動作の結果：`Plan: 1 to add, 1 to change, 0 to destroy.`。追加は上記のポリシー、更新はチャット用Lambda。履歴を消し、実装課題と同じ質問を認証済みの画面から送った。
+
+| 接続先・条件 | 入力 | 出力 | 終了理由 | 画面で確認したこと |
+| --- | ---: | ---: | --- | --- |
+| Nova Lite、上限512 | 46 | 66 | `end_turn` | 定義・具体例・注意点あり |
+| Nova Lite、上限48 | 46 | 48 | `max_tokens` | 定義の途中で終了 |
+| Gemini 3.5 Flash-Lite | 36 | 119 | `STOP` | 3項目を各1文、合計3文で回答 |
+
+- Geminiのログは計155トークン。モデルごとに数え方が異なるため、トークン数だけで文章の長さや良し悪しは判定しなかった。指定は6文で、Geminiの回答は3文だった。
+- 元に戻した結果：`Plan: 0 to add, 1 to change, 1 to destroy.`。Lambdaの接続先を戻し、追加した読み取りポリシーだけを削除。画面から同じ質問に回答が返り、CloudWatchで`Using model: us.amazon.nova-lite-v1:0`を確認した。
 
 ### 発展2 の記録
 
@@ -94,6 +102,6 @@ REPORT Duration: 2658.66 ms, Billed Duration: 3071 ms, Memory Size: 128 MB, Max 
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：後で行う。AWS環境は次の実測に使うため稼働中。利用を終える日程は未確定。
+- 片付けの状況：後で行う。発展2の追加検証に備え、AWS環境とGeminiのシークレットを残した。利用を終えた時点で削除する。
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
