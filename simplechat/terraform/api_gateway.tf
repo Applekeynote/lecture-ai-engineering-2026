@@ -46,7 +46,7 @@ resource "aws_api_gateway_integration" "chat_post" {
   http_method             = aws_api_gateway_method.chat_post.http_method
   type                    = "AWS_PROXY" # リクエストをそのまま Lambda に渡す
   integration_http_method = "POST"
-  uri                     = aws_lambda_function.chat.invoke_arn
+  uri                     = var.enable_version_routing ? aws_lambda_alias.live[0].invoke_arn : aws_lambda_function.chat.invoke_arn
 }
 
 # API Gateway から Lambda を呼び出す許可
@@ -54,6 +54,7 @@ resource "aws_lambda_permission" "api_gateway" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.chat.function_name
+  qualifier     = var.enable_version_routing ? aws_lambda_alias.live[0].name : null
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.chatbot.execution_arn}/*/POST/chat"
 }

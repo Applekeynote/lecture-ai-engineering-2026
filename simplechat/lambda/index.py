@@ -6,6 +6,7 @@ import re  # 正規表現モジュールをインポート
 from datetime import datetime, timedelta, timezone
 from botocore.config import Config
 from botocore.exceptions import ClientError
+from gemini import GeminiError, generate_gemini
 
 
 # Lambda コンテキストからリージョンを抽出する関数
@@ -146,22 +147,12 @@ def parse_request(event):
 
 def lambda_handler(event, context):
     try:
-        # コンテキストから実行リージョンを取得し、クライアントを初期化
-        global bedrock_client, bedrock_region
-        if bedrock_client is None:
-            bedrock_region = extract_region_from_arn(context.invoked_function_arn)
-            # 再試行は 1 回まで（共有の Bedrock に切り替えるまでに、長く待たせないため）
-            bedrock_client = boto3.client('bedrock-runtime', region_name=bedrock_region,
-                                          config=Config(retries={"mode": "standard", "max_attempts": 2}))
-            print(f"Initialized Bedrock client in region: {bedrock_region}")
-
         # event には、ログインのトークン（Authorization ヘッダー）やメールアドレスが
         # 含まれるため、ログにはそのまま書かない
 
         # リクエストボディの解析
         message, conversation_history = parse_request(event)
 
-        print("Processing message:", message)
         print("Using model:", MODEL_ID)
 
         # 会話履歴を使用
@@ -173,52 +164,65 @@ def lambda_handler(event, context):
             "content": message
         })
 
-        # Nova Liteモデル用のリクエストペイロードを構築
-        # 会話履歴を含める
-        bedrock_messages = []
-        for msg in messages:
-            if msg["role"] == "user":
-                bedrock_messages.append({
-                    "role": "user",
-                    "content": [{"text": msg["content"]}]
-                })
-            elif msg["role"] == "assistant":
-                bedrock_messages.append({
-                    "role": "assistant",
-                    "content": [{"text": msg["content"]}]
-                })
+        secret_arn = os.environ.get("GEMINI_SECRET_ARN")
+        if secret_arn:
+            assistant_response = generate_gemini(MODEL_ID, secret_arn, messages)
+        else:
+            # コンテキストから実行リージョンを取得し、クライアントを初期化
+            global bedrock_client, bedrock_region
+            if bedrock_client is None:
+                bedrock_region = extract_region_from_arn(context.invoked_function_arn)
+                # 再試行は 1 回まで（共有の Bedrock に切り替えるまでに、長く待たせないため）
+                bedrock_client = boto3.client('bedrock-runtime', region_name=bedrock_region,
+                                              config=Config(retries={"mode": "standard", "max_attempts": 2}))
+                print(f"Initialized Bedrock client in region: {bedrock_region}")
 
-        # invoke_model用のリクエストペイロード
-        request_payload = {
-            "messages": bedrock_messages,
-            "inferenceConfig": {
-                "maxTokens": 512,
-                "stopSequences": [],
-                "temperature": 0.7,
-                "topP": 0.9
+            # Nova Liteモデル用のリクエストペイロードを構築
+            # 会話履歴を含める
+            bedrock_messages = []
+            for msg in messages:
+                if msg["role"] == "user":
+                    bedrock_messages.append({
+                        "role": "user",
+                        "content": [{"text": msg["content"]}]
+                    })
+                elif msg["role"] == "assistant":
+                    bedrock_messages.append({
+                        "role": "assistant",
+                        "content": [{"text": msg["content"]}]
+                    })
+
+            # invoke_model用のリクエストペイロード
+            request_payload = {
+                "messages": bedrock_messages,
+                "inferenceConfig": {
+                    "maxTokens": 512,
+                    "stopSequences": [],
+                    "temperature": 0.7,
+                    "topP": 0.9
+                }
             }
-        }
 
-        # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
-        print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
+            # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
+            print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
 
-        # invoke_model APIを呼び出し（自分のアカウントで使えないときは、共有の Bedrock を使う）
-        response = invoke_bedrock(
-            modelId=MODEL_ID,
-            body=json.dumps(request_payload),
-            contentType="application/json"
-        )
+            # invoke_model APIを呼び出し（自分のアカウントで使えないときは、共有の Bedrock を使う）
+            response = invoke_bedrock(
+                modelId=MODEL_ID,
+                body=json.dumps(request_payload),
+                contentType="application/json"
+            )
 
-        # レスポンスを解析
-        response_body = json.loads(response['body'].read())
-        print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
+            # レスポンスを解析
+            response_body = json.loads(response['body'].read())
+            print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
 
-        # 応答の検証
-        if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
-            raise Exception("No response content from the model")
+            # 応答の検証
+            if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
+                raise Exception("No response content from the model")
 
-        # アシスタントの応答を取得
-        assistant_response = response_body['output']['message']['content'][0]['text']
+            # アシスタントの応答を取得
+            assistant_response = response_body['output']['message']['content'][0]['text']
 
         # アシスタントの応答を会話履歴に追加
         messages.append({
@@ -239,6 +243,11 @@ def lambda_handler(event, context):
             "success": False,
             "error": str(error)
         })
+
+    except GeminiError as error:
+        print("Gemini 接続エラー:", error)
+        status = {"quota": 429, "timeout": 504}.get(error.kind, 502)
+        return make_response(status, {"success": False, "error": str(error)})
 
     except Exception as error:
         # 詳しい内容はログにだけ書く（ロールの ARN などを画面に返さない）

@@ -77,18 +77,22 @@ resource "aws_lambda_function" "chat" {
   handler     = "index.lambda_handler"
   timeout     = var.lambda_timeout_seconds
   memory_size = 128
+  publish     = var.enable_version_routing
 
   filename         = data.archive_file.chat_lambda.output_path
   source_code_hash = data.archive_file.chat_lambda.output_base64sha256
 
   environment {
-    variables = {
+    variables = merge({
       MODEL_ID                = var.model_id
       SHARED_BEDROCK_ROLE_ARN = var.shared_bedrock_role_arn
-    }
+      }, var.gemini_secret_name == null ? {} : {
+      GEMINI_SECRET_ARN = data.aws_secretsmanager_secret.gemini[0].arn
+    })
   }
 
   depends_on = [
+    aws_iam_role_policy.chat_lambda_gemini,
     aws_iam_role_policy_attachment.chat_lambda_basic,
     aws_iam_role_policy.chat_lambda_bedrock,
     aws_cloudwatch_log_group.chat_lambda,
